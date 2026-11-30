@@ -1,0 +1,772 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global Default-Deny Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // -------------------------------------------------------------------------
+    // Phase 3: Hardened Global Primitives
+    // -------------------------------------------------------------------------
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidOptionalId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]*$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    // Pillar 1: Master Gate Parent Lookups (single-doc operations only; never used in allow list)
+    function hasValidWorkspace(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId))
+        && get(/databases/$(database)/documents/users/$(userId)).data.ownerId == request.auth.uid;
+    }
+
+    function hasValidDeck(userId, deckId) {
+      return exists(/databases/$(database)/documents/users/$(userId)/decks/$(deckId))
+        && get(/databases/$(database)/documents/users/$(userId)/decks/$(deckId)).data.ownerId == request.auth.uid;
+    }
+
+    // O(1) prefix validation for compressed image data URLs (avoids RE2 scan on large base64 payloads)
+    function isValidImageDataUrl(url) {
+      return url is string
+        && url.size() >= 24
+        && url.size() <= 450000
+        && (
+          url[0:22] == 'data:image/png;base64,'
+          || url[0:23] == 'data:image/jpeg;base64,'
+          || url[0:23] == 'data:image/webp;base64,'
+        );
+    }
+
+    // -------------------------------------------------------------------------
+    // Pillar 2: Entity Validation Blueprints (verbatim sync with firebase-blueprint.json)
+    // -------------------------------------------------------------------------
+    function isValidUserWorkspace(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'displayName',
+          'activeDeckId',
+          'activeSceneId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'displayName',
+          'activeDeckId',
+          'activeSceneId',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.displayName is string
+        && data.displayName.size() <= 80
+        && data.activeDeckId is string
+        && isValidId(data.activeDeckId)
+        && data.activeSceneId is string
+        && isValidOptionalId(data.activeSceneId)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioPreferences(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'themePreference',
+          'aspectRatio',
+          'resolution',
+          'layout',
+          'backdropId',
+          'slidePadding',
+          'slideRadius',
+          'audioNormalizationEnabled',
+          'audioTargetPeakDbfs',
+          'lowerThirdName',
+          'lowerThirdTitle',
+          'lowerThirdStyle',
+          'lowerThirdAccent',
+          'watermarkText',
+          'watermarkOpacity',
+          'watermarkSize',
+          'teleprompterScript',
+          'teleprompterFontSize',
+          'teleprompterScrollSpeed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'themePreference',
+          'aspectRatio',
+          'resolution',
+          'layout',
+          'backdropId',
+          'slidePadding',
+          'slideRadius',
+          'audioNormalizationEnabled',
+          'audioTargetPeakDbfs',
+          'lowerThirdName',
+          'lowerThirdTitle',
+          'lowerThirdStyle',
+          'lowerThirdAccent',
+          'watermarkText',
+          'watermarkOpacity',
+          'watermarkSize',
+          'teleprompterScript',
+          'teleprompterFontSize',
+          'teleprompterScrollSpeed',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.themePreference is string
+        && data.themePreference.size() <= 16
+        && data.themePreference in ['system', 'light', 'dark']
+        && data.aspectRatio is string
+        && data.aspectRatio.size() <= 8
+        && data.aspectRatio in ['16:9', '9:16', '1:1']
+        && data.resolution is string
+        && data.resolution.size() <= 16
+        && data.resolution in ['4k', '1440p', '1080p', '720p', '480p', '360p']
+        && data.layout is string
+        && data.layout.size() <= 24
+        && data.layout in ['pip', 'side-by-side', 'screen-only', 'camera-only']
+        && data.backdropId is string
+        && data.backdropId.size() >= 1
+        && data.backdropId.size() <= 64
+        && data.backdropId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.slidePadding is number
+        && data.slidePadding >= 0
+        && data.slidePadding <= 80
+        && data.slideRadius is number
+        && data.slideRadius >= 0
+        && data.slideRadius <= 36
+        && data.audioNormalizationEnabled is bool
+        && data.audioTargetPeakDbfs is number
+        && data.audioTargetPeakDbfs >= -12
+        && data.audioTargetPeakDbfs <= -0.5
+        && data.lowerThirdName is string
+        && data.lowerThirdName.size() <= 80
+        && data.lowerThirdTitle is string
+        && data.lowerThirdTitle.size() <= 120
+        && data.lowerThirdStyle is string
+        && data.lowerThirdStyle.size() <= 24
+        && data.lowerThirdStyle in ['broadcast', 'glass', 'minimal']
+        && data.lowerThirdAccent is string
+        && data.lowerThirdAccent.size() <= 16
+        && data.lowerThirdAccent.matches('^#[0-9a-fA-F]{6}$')
+        && data.watermarkText is string
+        && data.watermarkText.size() <= 60
+        && data.watermarkOpacity is number
+        && data.watermarkOpacity >= 0.1
+        && data.watermarkOpacity <= 1.0
+        && data.watermarkSize is string
+        && data.watermarkSize.size() <= 8
+        && data.watermarkSize in ['sm', 'md', 'lg']
+        && data.teleprompterScript is string
+        && data.teleprompterScript.size() <= 20000
+        && data.teleprompterFontSize is number
+        && data.teleprompterFontSize >= 14
+        && data.teleprompterFontSize <= 42
+        && data.teleprompterScrollSpeed is number
+        && data.teleprompterScrollSpeed >= 10
+        && data.teleprompterScrollSpeed <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidWebcamEffectsMap(fx) {
+      return fx is map
+        && fx.keys().hasAll([
+          'filterPreset',
+          'brightness',
+          'contrast',
+          'saturation',
+          'skinSmooth',
+          'lowLightBoost',
+          'lowLightStrength',
+          'virtualBg',
+          'customBgColor',
+          'bgEdgeFeather'
+        ])
+        && fx.keys().hasOnly([
+          'filterPreset',
+          'brightness',
+          'contrast',
+          'saturation',
+          'skinSmooth',
+          'lowLightBoost',
+          'lowLightStrength',
+          'virtualBg',
+          'customBgColor',
+          'bgEdgeFeather'
+        ])
+        && fx.filterPreset is string
+        && fx.filterPreset.size() <= 24
+        && fx.filterPreset in ['none', 'studio-warm', 'cool-crisp', 'soft-glow', 'cinematic', 'monochrome']
+        && fx.brightness is number && fx.brightness >= 50 && fx.brightness <= 160
+        && fx.contrast is number && fx.contrast >= 50 && fx.contrast <= 160
+        && fx.saturation is number && fx.saturation >= 0 && fx.saturation <= 200
+        && fx.skinSmooth is number && fx.skinSmooth >= 0 && fx.skinSmooth <= 100
+        && fx.lowLightBoost is bool
+        && fx.lowLightStrength is number && fx.lowLightStrength >= 0 && fx.lowLightStrength <= 100
+        && fx.virtualBg is string
+        && fx.virtualBg.size() <= 24
+        && fx.virtualBg in ['none', 'remove', 'blur-light', 'blur-strong', 'studio-dark', 'modern-office', 'bokeh', 'color', 'custom']
+        && fx.customBgColor is string
+        && fx.customBgColor.size() <= 16
+        && fx.customBgColor.matches('^#[0-9a-fA-F]{6}$')
+        && fx.bgEdgeFeather is number && fx.bgEdgeFeather >= 0 && fx.bgEdgeFeather <= 100;
+    }
+
+    function isValidWebcamMap(wc) {
+      return wc is map
+        && wc.keys().hasAll([
+          'enabled',
+          'shape',
+          'scale',
+          'x',
+          'y',
+          'borderStyle',
+          'shadow',
+          'effects'
+        ])
+        && wc.keys().hasOnly([
+          'enabled',
+          'shape',
+          'scale',
+          'x',
+          'y',
+          'borderStyle',
+          'shadow',
+          'effects'
+        ])
+        && wc.enabled is bool
+        && wc.shape is string
+        && wc.shape.size() <= 16
+        && wc.shape in ['circle', 'rounded', 'square']
+        && wc.scale is number && wc.scale >= 0.16 && wc.scale <= 0.48
+        && wc.x is number && wc.x >= 0 && wc.x <= 1
+        && wc.y is number && wc.y >= 0 && wc.y <= 1
+        && wc.borderStyle is string
+        && wc.borderStyle.size() <= 16
+        && wc.borderStyle in ['none', 'subtle', 'bright', 'accent']
+        && wc.shadow is bool
+        && isValidWebcamEffectsMap(wc.effects);
+    }
+
+    function isValidScenePreset(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'name',
+          'isBuiltIn',
+          'layout',
+          'backdropId',
+          'slidePadding',
+          'slideRadius',
+          'lowerThirdEnabled',
+          'webcam',
+          'textOverlays',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'name',
+          'isBuiltIn',
+          'layout',
+          'backdropId',
+          'slidePadding',
+          'slideRadius',
+          'lowerThirdEnabled',
+          'webcam',
+          'textOverlays',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.name is string
+        && data.name.size() >= 1
+        && data.name.size() <= 32
+        && data.isBuiltIn is bool
+        && data.layout is string
+        && data.layout.size() <= 24
+        && data.layout in ['pip', 'side-by-side', 'screen-only', 'camera-only']
+        && data.backdropId is string
+        && data.backdropId.size() >= 1
+        && data.backdropId.size() <= 64
+        && data.backdropId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.slidePadding is number && data.slidePadding >= 0 && data.slidePadding <= 80
+        && data.slideRadius is number && data.slideRadius >= 0 && data.slideRadius <= 36
+        && data.lowerThirdEnabled is bool
+        && isValidWebcamMap(data.webcam)
+        && data.textOverlays is list
+        && data.textOverlays.size() <= 12
+        && (data.textOverlays.size() == 0 || data.textOverlays[0] is map)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStudioMediaAsset(data, userId, assetId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'kind',
+          'dataUrl',
+          'width',
+          'height',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'kind',
+          'dataUrl',
+          'width',
+          'height',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.kind is string
+        && data.kind.size() <= 24
+        && data.kind in ['watermark-logo', 'virtual-bg']
+        && data.kind == assetId
+        && isValidImageDataUrl(data.dataUrl)
+        && data.width is number && data.width >= 16 && data.width <= 7680
+        && data.height is number && data.height >= 16 && data.height <= 4320
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSlideDeck(data, userId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'title',
+          'slideCount',
+          'activeSlideIndex',
+          'autoAdvanceLoop',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'title',
+          'slideCount',
+          'activeSlideIndex',
+          'autoAdvanceLoop',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 100
+        && data.slideCount is number && data.slideCount >= 0 && data.slideCount <= 100
+        && data.activeSlideIndex is number && data.activeSlideIndex >= 0 && data.activeSlideIndex <= 99
+        && data.autoAdvanceLoop is bool
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSlideAdjustments(adj) {
+      return adj is map
+        && adj.keys().hasAll(['brightness', 'contrast', 'saturation'])
+        && adj.keys().hasOnly(['brightness', 'contrast', 'saturation'])
+        && adj.brightness is number && adj.brightness >= 50 && adj.brightness <= 150
+        && adj.contrast is number && adj.contrast >= 50 && adj.contrast <= 150
+        && adj.saturation is number && adj.saturation >= 0 && adj.saturation <= 200;
+    }
+
+    function isValidSlideDoc(data, userId, deckId) {
+      return data.keys().hasAll([
+          'ownerId',
+          'deckId',
+          'orderIndex',
+          'title',
+          'dataUrl',
+          'width',
+          'height',
+          'sourceType',
+          'notes',
+          'autoAdvanceSec',
+          'transition',
+          'adjustments',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId',
+          'deckId',
+          'orderIndex',
+          'title',
+          'dataUrl',
+          'width',
+          'height',
+          'sourceType',
+          'notes',
+          'autoAdvanceSec',
+          'transition',
+          'adjustments',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.ownerId is string
+        && isValidId(data.ownerId)
+        && data.ownerId == request.auth.uid
+        && data.ownerId == userId
+        && data.deckId is string
+        && isValidId(data.deckId)
+        && data.deckId == deckId
+        && data.orderIndex is number && data.orderIndex >= 0 && data.orderIndex <= 99
+        && data.title is string
+        && data.title.size() >= 1
+        && data.title.size() <= 120
+        && isValidImageDataUrl(data.dataUrl)
+        && data.width is number && data.width >= 16 && data.width <= 7680
+        && data.height is number && data.height >= 16 && data.height <= 4320
+        && data.sourceType is string
+        && data.sourceType.size() <= 16
+        && data.sourceType in ['image', 'pdf', 'pptx', 'template']
+        && data.notes is string
+        && data.notes.size() <= 4000
+        && data.autoAdvanceSec is number && data.autoAdvanceSec >= 0 && data.autoAdvanceSec <= 600
+        && data.transition is string
+        && data.transition.size() <= 16
+        && data.transition in ['fade', 'slide', 'push', 'none']
+        && isValidSlideAdjustments(data.adjustments)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // -------------------------------------------------------------------------
+    // Collection Rules (Strict Per-Owner Isolation + Master Gate + Action Updates)
+    // -------------------------------------------------------------------------
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserWorkspace(incoming(), userId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update workspace state
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'displayName',
+            'activeDeckId',
+            'activeSceneId',
+            'updatedAt'
+          ])
+        );
+
+      allow delete: if false;
+
+      // Studio Preferences (fixed doc ID 'studio')
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && prefId == 'studio'
+          && hasValidWorkspace(userId);
+        allow list: if false;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && prefId == 'studio'
+          && isValidStudioPreferences(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidWorkspace(userId);
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && prefId == 'studio'
+          && isValidStudioPreferences(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Sync studio preferences
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'themePreference',
+              'aspectRatio',
+              'resolution',
+              'layout',
+              'backdropId',
+              'slidePadding',
+              'slideRadius',
+              'audioNormalizationEnabled',
+              'audioTargetPeakDbfs',
+              'lowerThirdName',
+              'lowerThirdTitle',
+              'lowerThirdStyle',
+              'lowerThirdAccent',
+              'watermarkText',
+              'watermarkOpacity',
+              'watermarkSize',
+              'teleprompterScript',
+              'teleprompterFontSize',
+              'teleprompterScrollSpeed',
+              'updatedAt'
+            ])
+          )
+          && hasValidWorkspace(userId);
+
+        allow delete: if false;
+      }
+
+      // Named Scene Presets
+      match /scenes/{sceneId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sceneId)
+          && hasValidWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sceneId)
+          && isValidScenePreset(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidWorkspace(userId);
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sceneId)
+          && isValidScenePreset(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update scene preset configuration
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name',
+              'isBuiltIn',
+              'layout',
+              'backdropId',
+              'slidePadding',
+              'slideRadius',
+              'lowerThirdEnabled',
+              'webcam',
+              'textOverlays',
+              'updatedAt'
+            ])
+          )
+          && hasValidWorkspace(userId);
+
+        allow delete: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(sceneId)
+          && existing().ownerId == request.auth.uid
+          && hasValidWorkspace(userId);
+      }
+
+      // Custom Studio Media Assets (Brand Watermark Logo & Virtual Background)
+      match /assets/{assetId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && assetId in ['watermark-logo', 'virtual-bg']
+          && hasValidWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && assetId in ['watermark-logo', 'virtual-bg']
+          && isValidStudioMediaAsset(incoming(), userId, assetId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidWorkspace(userId);
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && assetId in ['watermark-logo', 'virtual-bg']
+          && isValidStudioMediaAsset(incoming(), userId, assetId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Replace custom studio media asset image
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'dataUrl',
+              'width',
+              'height',
+              'updatedAt'
+            ])
+          )
+          && hasValidWorkspace(userId);
+
+        allow delete: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && assetId in ['watermark-logo', 'virtual-bg']
+          && existing().ownerId == request.auth.uid
+          && hasValidWorkspace(userId);
+      }
+
+      // Cloud Slide Decks
+      match /decks/{deckId} {
+        allow get: if isOwner(userId)
+          && isValidId(userId)
+          && isValidId(deckId)
+          && hasValidWorkspace(userId);
+
+        allow list: if isOwner(userId)
+          && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(deckId)
+          && isValidSlideDeck(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && hasValidWorkspace(userId);
+
+        allow update: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(deckId)
+          && isValidSlideDeck(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            // Action: Update slide deck metadata
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title',
+              'slideCount',
+              'activeSlideIndex',
+              'autoAdvanceLoop',
+              'updatedAt'
+            ])
+          )
+          && hasValidWorkspace(userId);
+
+        allow delete: if isVerifiedUser()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(deckId)
+          && existing().ownerId == request.auth.uid
+          && hasValidWorkspace(userId);
+
+        // Ordered Slides inside a Cloud Slide Deck
+        match /slides/{slideId} {
+          allow get: if isOwner(userId)
+            && isValidId(userId)
+            && isValidId(deckId)
+            && isValidId(slideId)
+            && hasValidDeck(userId, deckId);
+
+          allow list: if isOwner(userId)
+            && resource.data.ownerId == request.auth.uid
+            && resource.data.deckId == deckId;
+
+          allow create: if isVerifiedUser()
+            && isOwner(userId)
+            && isValidId(userId)
+            && isValidId(deckId)
+            && isValidId(slideId)
+            && isValidSlideDoc(incoming(), userId, deckId)
+            && incoming().createdAt == request.time
+            && incoming().updatedAt == request.time
+            && hasValidDeck(userId, deckId);
+
+          allow update: if isVerifiedUser()
+            && isOwner(userId)
+            && isValidId(userId)
+            && isValidId(deckId)
+            && isValidId(slideId)
+            && isValidSlideDoc(incoming(), userId, deckId)
+            && incoming().ownerId == existing().ownerId
+            && incoming().deckId == existing().deckId
+            && incoming().createdAt == existing().createdAt
+            && incoming().updatedAt == request.time
+            && (
+              // Action: Update slide content, timing, transition, or adjustments
+              incoming().diff(existing()).affectedKeys().hasOnly([
+                'orderIndex',
+                'title',
+                'dataUrl',
+                'width',
+                'height',
+                'sourceType',
+                'notes',
+                'autoAdvanceSec',
+                'transition',
+                'adjustments',
+                'updatedAt'
+              ])
+            )
+            && hasValidDeck(userId, deckId);
+
+          allow delete: if isVerifiedUser()
+            && isOwner(userId)
+            && isValidId(userId)
+            && isValidId(deckId)
+            && isValidId(slideId)
+            && existing().ownerId == request.auth.uid
+            && hasValidDeck(userId, deckId);
+        }
+      }
+    }
+  }
+}

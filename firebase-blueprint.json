@@ -1,0 +1,437 @@
+{
+  "entities": {
+    "UserWorkspace": {
+      "title": "UserWorkspace",
+      "description": "Root studio workspace metadata for a signed-in NTK Cam Studio account.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the workspace owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Display name shown in the cloud sync indicator."
+        },
+        "activeDeckId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Currently active cloud slide deck ID."
+        },
+        "activeSceneId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]*$",
+          "description": "Currently active scene preset ID, or empty string."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-modified timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "displayName",
+        "activeDeckId",
+        "activeSceneId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioPreferences": {
+      "title": "StudioPreferences",
+      "description": "Synchronized NTK Cam Studio stage, audio, lower-third, watermark, and teleprompter preferences.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the preference owner."
+        },
+        "themePreference": {
+          "type": "string",
+          "enum": ["system", "light", "dark"],
+          "maxLength": 16
+        },
+        "aspectRatio": {
+          "type": "string",
+          "enum": ["16:9", "9:16", "1:1"],
+          "maxLength": 8
+        },
+        "resolution": {
+          "type": "string",
+          "enum": ["4k", "1440p", "1080p", "720p", "480p", "360p"],
+          "maxLength": 16
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["pip", "side-by-side", "screen-only", "camera-only"],
+          "maxLength": 24
+        },
+        "backdropId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slidePadding": {
+          "type": "number"
+        },
+        "slideRadius": {
+          "type": "number"
+        },
+        "audioNormalizationEnabled": {
+          "type": "boolean"
+        },
+        "audioTargetPeakDbfs": {
+          "type": "number"
+        },
+        "lowerThirdName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "lowerThirdTitle": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "lowerThirdStyle": {
+          "type": "string",
+          "enum": ["broadcast", "glass", "minimal"],
+          "maxLength": 24
+        },
+        "lowerThirdAccent": {
+          "type": "string",
+          "maxLength": 16,
+          "pattern": "^#[0-9a-fA-F]{6}$"
+        },
+        "watermarkText": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "watermarkOpacity": {
+          "type": "number"
+        },
+        "watermarkSize": {
+          "type": "string",
+          "enum": ["sm", "md", "lg"],
+          "maxLength": 8
+        },
+        "teleprompterScript": {
+          "type": "string",
+          "maxLength": 20000
+        },
+        "teleprompterFontSize": {
+          "type": "number"
+        },
+        "teleprompterScrollSpeed": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "themePreference",
+        "aspectRatio",
+        "resolution",
+        "layout",
+        "backdropId",
+        "slidePadding",
+        "slideRadius",
+        "audioNormalizationEnabled",
+        "audioTargetPeakDbfs",
+        "lowerThirdName",
+        "lowerThirdTitle",
+        "lowerThirdStyle",
+        "lowerThirdAccent",
+        "watermarkText",
+        "watermarkOpacity",
+        "watermarkSize",
+        "teleprompterScript",
+        "teleprompterFontSize",
+        "teleprompterScrollSpeed",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ScenePresetDoc": {
+      "title": "ScenePresetDoc",
+      "description": "Named studio scene preset storing stage layout, webcam effects, and text overlays.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "isBuiltIn": {
+          "type": "boolean"
+        },
+        "layout": {
+          "type": "string",
+          "enum": ["pip", "side-by-side", "screen-only", "camera-only"],
+          "maxLength": 24
+        },
+        "backdropId": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "slidePadding": {
+          "type": "number"
+        },
+        "slideRadius": {
+          "type": "number"
+        },
+        "lowerThirdEnabled": {
+          "type": "boolean"
+        },
+        "webcam": {
+          "type": "object",
+          "description": "Webcam framing and visual effects map."
+        },
+        "textOverlays": {
+          "type": "array",
+          "description": "Up to 12 stage text overlay objects."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "isBuiltIn",
+        "layout",
+        "backdropId",
+        "slidePadding",
+        "slideRadius",
+        "lowerThirdEnabled",
+        "webcam",
+        "textOverlays",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlideDeckDoc": {
+      "title": "SlideDeckDoc",
+      "description": "Named cloud slide deck metadata container.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "slideCount": {
+          "type": "number"
+        },
+        "activeSlideIndex": {
+          "type": "number"
+        },
+        "autoAdvanceLoop": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "title",
+        "slideCount",
+        "activeSlideIndex",
+        "autoAdvanceLoop",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SlideDoc": {
+      "title": "SlideDoc",
+      "description": "Individual slide asset stored under a user's cloud slide deck.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deckId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderIndex": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 450000,
+          "pattern": "^data:image/(png|jpeg|webp);base64,"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "sourceType": {
+          "type": "string",
+          "enum": ["image", "pdf", "pptx", "template"],
+          "maxLength": 16
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "autoAdvanceSec": {
+          "type": "number"
+        },
+        "transition": {
+          "type": "string",
+          "enum": ["fade", "slide", "push", "none"],
+          "maxLength": 16
+        },
+        "adjustments": {
+          "type": "object"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "deckId",
+        "orderIndex",
+        "title",
+        "dataUrl",
+        "width",
+        "height",
+        "sourceType",
+        "notes",
+        "autoAdvanceSec",
+        "transition",
+        "adjustments",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StudioMediaAsset": {
+      "title": "StudioMediaAsset",
+      "description": "Compressed custom media asset (brand watermark logo or virtual background photo) synced across devices.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["watermark-logo", "virtual-bg"],
+          "maxLength": 24
+        },
+        "dataUrl": {
+          "type": "string",
+          "maxLength": 450000,
+          "pattern": "^data:image/(png|jpeg|webp);base64,"
+        },
+        "width": {
+          "type": "number"
+        },
+        "height": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "kind",
+        "dataUrl",
+        "width",
+        "height",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserWorkspace" },
+      "description": "Root workspace document per authenticated user."
+    },
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "#/entities/StudioPreferences" },
+      "description": "Studio preferences document (fixed ID 'studio') owned by userId."
+    },
+    "/users/{userId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/ScenePresetDoc" },
+      "description": "Saved studio scene presets owned by userId."
+    },
+    "/users/{userId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/StudioMediaAsset" },
+      "description": "Custom brand watermark logo ('watermark-logo') and virtual background ('virtual-bg') owned by userId."
+    },
+    "/users/{userId}/decks/{deckId}": {
+      "schema": { "$ref": "#/entities/SlideDeckDoc" },
+      "description": "Cloud slide deck metadata owned by userId."
+    },
+    "/users/{userId}/decks/{deckId}/slides/{slideId}": {
+      "schema": { "$ref": "#/entities/SlideDoc" },
+      "description": "Ordered slides belonging to a user's cloud slide deck."
+    }
+  }
+}
