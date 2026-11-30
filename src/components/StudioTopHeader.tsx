@@ -131,7 +131,7 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
     RESOLUTION_PRESET_OPTIONS.find((r) => r.id === resolution) ?? RESOLUTION_PRESET_OPTIONS[2];
 
   return (
-    <div className="shrink-0 px-2.5 sm:px-4 pt-2.5 pb-1.5 pt-safe z-30">
+    <div className="shrink-0 px-2.5 sm:px-4 pt-2.5 pb-1.5 pt-safe relative z-40">
       <header
         aria-label="Studio workspace navigation"
         className="min-h-[48px] md:h-12 w-full max-w-[1440px] mx-auto rounded-2xl glass-bar px-2.5 sm:px-3.5 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2"

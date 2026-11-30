@@ -1297,6 +1297,7 @@ export default function App() {
         fontSize: teleprompter.fontSize,
         scrollSpeed: teleprompter.scrollSpeed,
         opacity: teleprompter.opacity,
+        mirror: Boolean(teleprompter.mirror),
       },
       audioNormalizationEnabled,
       audioTargetPeakDbfs,
@@ -1321,6 +1322,7 @@ export default function App() {
     stageConfig,
     stageDesign,
     teleprompter.fontSize,
+    teleprompter.mirror,
     teleprompter.opacity,
     teleprompter.script,
     teleprompter.scrollSpeed,
@@ -1333,6 +1335,7 @@ export default function App() {
       const raw = await file.text();
       const bundle = parseStudioProjectBundle(raw);
       suppressHistoryPushRef.current = true;
+      setProjectTitle(bundle.deckTitle);
       setDeck({
         slides: bundle.slides,
         activeIndex: bundle.activeSlideIndex,

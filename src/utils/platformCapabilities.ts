@@ -5,9 +5,20 @@ export interface WebRtcScalingEnv {
   VITE_WEBRTC_SFU_ENDPOINT?: string;
 }
 
+export interface PlatformCapabilityFlags {
+  supportsScreenCapture: boolean;
+  supportsSystemAudio: boolean;
+  supportsOsVirtualCamera: boolean;
+  supportsHardwareEncoding: boolean;
+  requiresConsentGatedForegroundService: boolean;
+  supportsAudioPlaybackCaptureOptIn: boolean;
+  supportsWebRtcTurnSfu: boolean;
+}
+
 export interface PlatformCapabilityProfile {
   target: 'web-pwa' | 'windows-rust' | 'linux-wayland-rust' | 'linux-x11-rust' | 'android-kotlin';
   label: string;
+  flags: PlatformCapabilityFlags;
   screenCapture: string;
   systemAudio: string;
   virtualCamera: string;
@@ -58,13 +69,22 @@ export function resolveSfuScalingEndpoint(env?: WebRtcScalingEnv | null): string
 }
 
 /**
- * Explicit cross-platform capability & fallback matrix shared between Web/PWA, Rust Desktop,
+ * Explicit cross-platform capability flags & fallback matrix shared between Web/PWA, Rust Desktop,
  * and Native Android (Kotlin + Jetpack Compose) builds.
  */
 export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = [
   {
     target: 'web-pwa',
     label: 'Web & Installable PWA',
+    flags: {
+      supportsScreenCapture: true,
+      supportsSystemAudio: true,
+      supportsOsVirtualCamera: false,
+      supportsHardwareEncoding: false,
+      requiresConsentGatedForegroundService: false,
+      supportsAudioPlaybackCaptureOptIn: false,
+      supportsWebRtcTurnSfu: true,
+    },
     screenCapture: 'getDisplayMedia() tab/window/display capture',
     systemAudio: 'Tab/desktop audio via getDisplayMedia audio track (browser-dependent)',
     virtualCamera: 'Clean Program Output MediaStream (captureStream + PiP preview)',
@@ -74,6 +94,15 @@ export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = 
   {
     target: 'windows-rust',
     label: 'Windows Native (Rust + wgpu)',
+    flags: {
+      supportsScreenCapture: true,
+      supportsSystemAudio: true,
+      supportsOsVirtualCamera: true,
+      supportsHardwareEncoding: true,
+      requiresConsentGatedForegroundService: false,
+      supportsAudioPlaybackCaptureOptIn: false,
+      supportsWebRtcTurnSfu: true,
+    },
     screenCapture: 'Windows Graphics Capture (WGC) / DXGI Desktop Duplication',
     systemAudio: 'WASAPI loopback system audio + low-latency cpal microphone',
     virtualCamera: 'Windows Media Foundation Virtual Camera (MFVCam) / OBS virtual camera queue',
@@ -83,6 +112,15 @@ export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = 
   {
     target: 'linux-wayland-rust',
     label: 'Linux Wayland Native (Rust + wgpu)',
+    flags: {
+      supportsScreenCapture: true,
+      supportsSystemAudio: true,
+      supportsOsVirtualCamera: true,
+      supportsHardwareEncoding: true,
+      requiresConsentGatedForegroundService: false,
+      supportsAudioPlaybackCaptureOptIn: false,
+      supportsWebRtcTurnSfu: true,
+    },
     screenCapture: 'xdg-desktop-portal ScreenCast (ashpd) -> PipeWire DMA-BUF/video node',
     systemAudio: 'PipeWire native application/sink loopback + cpal mic',
     virtualCamera: 'Linux v4l2loopback mmap device (/dev/video*)',
@@ -92,6 +130,15 @@ export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = 
   {
     target: 'linux-x11-rust',
     label: 'Linux X11 Native (Rust + wgpu)',
+    flags: {
+      supportsScreenCapture: true,
+      supportsSystemAudio: true,
+      supportsOsVirtualCamera: true,
+      supportsHardwareEncoding: true,
+      requiresConsentGatedForegroundService: false,
+      supportsAudioPlaybackCaptureOptIn: false,
+      supportsWebRtcTurnSfu: true,
+    },
     screenCapture: 'XShm / XComposite display & window capture',
     systemAudio: 'PulseAudio / PipeWire-Pulse / ALSA via cpal',
     virtualCamera: 'Linux v4l2loopback mmap device (/dev/video*)',
@@ -101,6 +148,15 @@ export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = 
   {
     target: 'android-kotlin',
     label: 'Android Native (Kotlin + Jetpack Compose)',
+    flags: {
+      supportsScreenCapture: true,
+      supportsSystemAudio: true,
+      supportsOsVirtualCamera: false,
+      supportsHardwareEncoding: true,
+      requiresConsentGatedForegroundService: true,
+      supportsAudioPlaybackCaptureOptIn: true,
+      supportsWebRtcTurnSfu: true,
+    },
     screenCapture: 'MediaProjection with Android 14+ single-use consent token',
     systemAudio: 'Android 10+ AudioPlaybackCapture (respects app allowAudioPlaybackCapture opt-in)',
     virtualCamera: 'Direct WebRTC / local MP4 program output (no OS virtual webcam driver)',
@@ -108,3 +164,12 @@ export const PLATFORM_CAPABILITY_MATRIX: readonly PlatformCapabilityProfile[] = 
     fallbackBehavior: 'If a target app opts out of AudioPlaybackCapture or OS < 10, continues mic-only capture cleanly.',
   },
 ] as const;
+
+export function getPlatformCapabilityProfile(
+  target: PlatformCapabilityProfile['target']
+): PlatformCapabilityProfile {
+  return (
+    PLATFORM_CAPABILITY_MATRIX.find((entry) => entry.target === target) ??
+    PLATFORM_CAPABILITY_MATRIX[0]
+  );
+}

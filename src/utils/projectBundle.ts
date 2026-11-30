@@ -26,7 +26,7 @@ export interface StudioProjectBundle {
   stageConfig: StageConfig;
   webcamConfig: WebcamConfig;
   stageDesign: StageDesignConfig;
-  teleprompter: Pick<TeleprompterSettings, 'script' | 'fontSize' | 'scrollSpeed' | 'opacity'>;
+  teleprompter: Pick<TeleprompterSettings, 'script' | 'fontSize' | 'scrollSpeed' | 'opacity' | 'mirror'>;
   audioNormalizationEnabled: boolean;
   audioTargetPeakDbfs: number;
   audioMixer: AudioMixerConfig;
@@ -260,6 +260,7 @@ export function parseStudioProjectBundle(rawJson: string): StudioProjectBundle {
           : 32,
       opacity:
         typeof rawTele.opacity === 'number' ? Math.max(0.4, Math.min(1, rawTele.opacity)) : 0.9,
+      mirror: Boolean(rawTele.mirror),
     },
     audioNormalizationEnabled:
       typeof obj.audioNormalizationEnabled === 'boolean' ? obj.audioNormalizationEnabled : true,

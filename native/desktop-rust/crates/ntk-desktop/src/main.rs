@@ -128,9 +128,12 @@ impl eframe::App for NtkDesktopApp {
                     self.stage.active_slide_index + 1
                 ));
                 ui.monospace(format!(
-                    "Capture Backend: {:?}",
-                    self.capabilities.display_backend
+                    "Capture Backend: {:?} · VCam: {:?} (fallback: {:?})",
+                    self.capabilities.display_backend,
+                    self.capabilities.virtual_camera_backend,
+                    self.capabilities.virtual_camera_fallback
                 ));
+                ui.monospace(format!("Live WebRTC Engine: {}", self.capabilities.webrtc_engine));
             });
         });
     }

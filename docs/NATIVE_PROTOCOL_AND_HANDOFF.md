@@ -107,10 +107,10 @@ Defined in `src/utils/projectBundle.ts`:
 - `stageConfig`: `{ aspectRatio, resolution, layout, sourceMode, backdropId, slidePadding, slideRadius, transition }`
 - `webcamConfig`: `{ enabled, shape, scale, x, y, mirror, autoCenter, backgroundBlur, borderStyle, shadow, effects }`
 - `stageDesign`: `{ lowerThird, textOverlays, watermark, handRaised }`
-- `teleprompter`: `{ script, fontSize, scrollSpeed, opacity }`
+- `teleprompter`: `{ script, fontSize, scrollSpeed, opacity, mirror? }` (optional `mirror: boolean` defaults to `false` for backward compatibility)
 - `audioNormalizationEnabled`, `audioTargetPeakDbfs`
 - `audioMixer`: `{ micVolume, micMuted, micNoiseSuppressionEnabled, micNoiseGateEnabled, micNoiseGateThresholdDb, screenAudioVolume, screenAudioMuted, bgmPreset, bgmVolume, bgmMuted, bgmAutoDuckEnabled, bgmDuckingDb }`
-- `autoZoomConfig?`: `{ mode: 'off' | 'subtle' | 'dynamic', maxScale, holdSec, easingMs }` (optional backward-compatible extension)
+- `autoZoomConfig?`: `{ mode: 'off' | 'subtle' | 'dynamic', holdSec, easingMs }` (optional backward-compatible extension)
 - `themePreference`: `'system' | 'light' | 'dark'`
 
 ### Non-Destructive Take Metadata (`src/utils/takeMetadata.ts` & `src/utils/takesStorage.ts`)
@@ -172,13 +172,16 @@ Persisted alongside each recorded take in IndexedDB (Web), local JSON/SQLite (Ru
 - [ ] **Thermal & Battery Guardrails:**
   - Monitor `PowerManager.OnThermalStatusChangedListener` during live MediaPipe/TFLite person segmentation and 1080p/30fps encoding; automatically step down segmentation resolution or FPS (`30 -> 20 -> 15`) and disable blur/cutout if thermal status reaches `THERMAL_STATUS_SEVERE` to prevent frame drops or OS termination.
 
-### D. Platform Capability Guardrails & Production TURN/SFU Scaling
-| Platform | Screen Capture | System Audio | Virtual Camera / Program Output | Fallback Guardrail |
-|---|---|---|---|---|
-| **Web & PWA** | `getDisplayMedia()` | Browser tab/desktop audio track | Clean Program `MediaStream` (`captureStream(30)` + PiP) | No OS virtual webcam driver in browsers; uses Clean Program Output & window capture |
-| **Windows (Rust)** | WGC / DXGI | WASAPI loopback + `cpal` mic | Media Foundation VCam (`MFVCam`) / OBS queue | Falls back to OBS queue or borderless clean program window |
-| **Linux (Rust)** | Wayland `xdg-desktop-portal` + PipeWire / X11 fallback | PipeWire native / PulseAudio / ALSA | `v4l2loopback` `mmap` (`/dev/video*`) | Falls back to borderless clean program window & `libx264` if VA-API/NVENC absent |
-| **Android (Kotlin)** | `MediaProjection` (single-use consent) | `AudioPlaybackCapture` (Android 10+ opt-in) | Direct WebRTC / local MP4 output | Degrades gracefully to mic-only when apps opt out; steps down FPS on `THERMAL_STATUS_SEVERE` |
+### D. Platform Capability Flags, Guardrails & Production TURN/SFU Scaling
+Defined as machine-readable `PlatformCapabilityFlags` in `src/utils/platformCapabilities.ts` and mirrored across `native/desktop-rust/` and `android/`:
+
+| Platform (`target`) | `supportsOsVirtualCamera` | `supportsHardwareEncoding` | `requiresConsentGatedForegroundService` | `supportsAudioPlaybackCaptureOptIn` | Screen / Audio / VCam & Fallback Guardrail |
+|---|---|---|---|---|---|
+| **Web & PWA (`web-pwa`)** | `false` | `false` | `false` | `false` | `getDisplayMedia()` + Clean Program `MediaStream` (`captureStream(30)` + PiP). No OS kernel VCam in browsers; uses Clean Program Output & window capture. |
+| **Windows Rust (`windows-rust`)** | `true` | `true` | `false` | `false` | WGC / DXGI + WASAPI loopback + `cpal` mic + Media Foundation VCam (`MFVCam`) / OBS queue. Falls back to OBS queue or borderless clean program window. |
+| **Linux Wayland (`linux-wayland-rust`)** | `true` | `true` | `false` | `false` | `xdg-desktop-portal` ScreenCast (`ashpd`) + PipeWire + `v4l2loopback` `mmap` (`/dev/video*`). Falls back to borderless program window & `libx264` if modules/VA-API absent. |
+| **Linux X11 (`linux-x11-rust`)** | `true` | `true` | `false` | `false` | XShm / XComposite + PulseAudio / PipeWire-Pulse / ALSA + `v4l2loopback` `mmap`. Falls back cleanly to software H.264 & borderless program window. |
+| **Android Kotlin (`android-kotlin`)** | `false` | `true` | `true` | `true` | `MediaProjection` (Android 14+ single-use consent token) + `AudioPlaybackCapture` (Android 10+ opt-in). Degrades gracefully to mic-only when apps opt out; steps down FPS on `THERMAL_STATUS_SEVERE`. |
 
 - **Shared Rust Core (`ntk-core`):** Shares `/ws/classroom` v1 protocol structs, room code normalization, `ZoomKeyframe` easing, `TakeMetadata`, `VirtualCameraBackend`, and `build_ice_servers` across desktop builds.
 - **TURN Relay & SFU Scaling Configuration:**

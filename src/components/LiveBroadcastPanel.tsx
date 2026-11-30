@@ -162,7 +162,7 @@ export const LiveBroadcastPanel: React.FC<LiveBroadcastPanelProps> = ({
       role="dialog"
       aria-label="Live Classroom Broadcast Controls"
       data-testid="live-broadcast-panel"
-      className="fixed top-[64px] right-3 bottom-3 w-[min(368px,calc(100vw-24px))] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:w-[356px] lg:h-full z-40 rounded-2xl elevated-card flex flex-col overflow-hidden shrink-0"
+      className="fixed top-[108px] sm:top-[104px] right-3 bottom-[78px] w-[min(368px,calc(100vw-24px))] lg:static lg:top-auto lg:right-auto lg:bottom-auto lg:w-[356px] lg:h-full z-30 lg:z-20 rounded-2xl elevated-card flex flex-col overflow-hidden shrink-0"
     >
       {/* Header */}
       <div className="px-3.5 py-2.5 border-b border-[var(--border-hairline)] flex items-center justify-between gap-2 shrink-0">

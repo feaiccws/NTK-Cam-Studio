@@ -84,10 +84,12 @@ test('serializeStudioProjectBundle and parseStudioProjectBundle round-trip full 
       fontSize: 24,
       scrollSpeed: 40,
       opacity: 0.85,
+      mirror: true,
     },
     audioNormalizationEnabled: true,
     audioTargetPeakDbfs: -1.5,
     audioMixer: { ...DEFAULT_AUDIO_MIXER, screenAudioVolume: 0.6 },
+    autoZoomConfig: { mode: 'dynamic', easingMs: 420, holdSec: 4 },
     themePreference: 'dark',
   });
 
@@ -97,6 +99,8 @@ test('serializeStudioProjectBundle and parseStudioProjectBundle round-trip full 
   assert.equal(restored.autoAdvanceLoop, true);
   assert.equal(restored.stageDesign.watermark.logoDataUrl, tinyPng);
   assert.equal(restored.webcamConfig.effects.customBgUrl, tinyPng);
+  assert.equal(restored.teleprompter.mirror, true);
+  assert.equal(restored.autoZoomConfig?.mode, 'dynamic');
   assert.equal(restored.audioMixer.screenAudioVolume, 0.6);
   assert.equal(restored.themePreference, 'dark');
 

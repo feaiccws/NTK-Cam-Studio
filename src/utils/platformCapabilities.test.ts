@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
   buildWebRtcIceConfig,
+  getPlatformCapabilityProfile,
   PLATFORM_CAPABILITY_MATRIX,
   resolveSfuScalingEndpoint,
 } from './platformCapabilities.ts';
@@ -42,7 +43,7 @@ test('resolveSfuScalingEndpoint validates websocket/http endpoints and rejects b
   );
 });
 
-test('PLATFORM_CAPABILITY_MATRIX covers Web/PWA, Windows Rust, Linux Wayland/X11, and Android Kotlin', () => {
+test('PLATFORM_CAPABILITY_MATRIX covers Web/PWA, Windows Rust, Linux Wayland/X11, and Android Kotlin with exact capability flags', () => {
   const targets = PLATFORM_CAPABILITY_MATRIX.map((entry) => entry.target);
   assert.deepEqual(targets, [
     'web-pwa',
@@ -54,5 +55,11 @@ test('PLATFORM_CAPABILITY_MATRIX covers Web/PWA, Windows Rust, Linux Wayland/X11
   for (const entry of PLATFORM_CAPABILITY_MATRIX) {
     assert.ok(entry.guardrailNote.length > 10);
     assert.ok(entry.fallbackBehavior.length > 10);
+    assert.equal(entry.flags.supportsWebRtcTurnSfu, true);
   }
+  assert.equal(getPlatformCapabilityProfile('web-pwa').flags.supportsOsVirtualCamera, false);
+  assert.equal(getPlatformCapabilityProfile('windows-rust').flags.supportsOsVirtualCamera, true);
+  assert.equal(getPlatformCapabilityProfile('linux-wayland-rust').flags.supportsOsVirtualCamera, true);
+  assert.equal(getPlatformCapabilityProfile('android-kotlin').flags.requiresConsentGatedForegroundService, true);
+  assert.equal(getPlatformCapabilityProfile('android-kotlin').flags.supportsAudioPlaybackCaptureOptIn, true);
 });
