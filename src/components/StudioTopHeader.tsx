@@ -134,10 +134,10 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
     <div className="shrink-0 px-2.5 sm:px-4 pt-2.5 pb-1.5 pt-safe relative z-40">
       <header
         aria-label="Studio workspace navigation"
-        className="min-h-[48px] md:h-12 w-full max-w-[1440px] mx-auto rounded-2xl glass-bar px-2.5 sm:px-3.5 py-2 md:py-0 flex flex-wrap md:flex-nowrap items-center justify-between gap-2"
+        className="min-h-[48px] lg:h-12 w-full max-w-[1440px] mx-auto rounded-2xl glass-bar px-2.5 sm:px-3.5 py-2 lg:py-0 flex flex-wrap lg:flex-nowrap items-center justify-between gap-2"
       >
         {/* Left Zone: Aperture Logo + Editable Project Title + Cloud Sync LED Pill */}
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 xl:gap-2 min-w-0">
           <div className="flex items-center gap-2 shrink-0">
             <div
               aria-hidden="true"
@@ -159,13 +159,14 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
             </div>
             <span className="font-display text-xs sm:text-[13px] font-bold tracking-tight text-[var(--text-primary)] whitespace-nowrap">
               <span className="sm:hidden">NTK</span>
-              <span className="hidden sm:inline">NTK Cam Studio</span>
+              <span className="hidden sm:inline lg:hidden xl:inline">NTK Cam Studio</span>
+              <span className="hidden lg:inline xl:hidden">NTK Studio</span>
             </span>
           </div>
 
           <span
             aria-hidden="true"
-            className="hidden lg:inline-block w-px h-4 bg-[var(--border-strong)] shrink-0"
+            className="hidden min-[1360px]:inline-block w-px h-4 bg-[var(--border-strong)] shrink-0"
           />
 
           <input
@@ -175,22 +176,24 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
             value={projectTitle}
             onChange={(e) => onChangeProjectTitle(e.target.value)}
             maxLength={64}
-            className="hidden lg:block w-32 xl:w-44 h-7 px-2 rounded-lg bg-transparent hover:bg-[var(--bg-hover)] focus:bg-[var(--bg-well)] border border-transparent focus:border-[var(--accent-brand-border)] text-xs font-medium text-[var(--text-primary)] truncate focus:outline-none transition-colors"
+            className="hidden min-[1360px]:block flex-1 min-w-[72px] max-w-[168px] w-full h-7 px-2 rounded-lg bg-transparent hover:bg-[var(--bg-hover)] focus:bg-[var(--bg-well)] border border-transparent focus:border-[var(--accent-brand-border)] text-xs font-medium text-[var(--text-primary)] truncate focus:outline-none transition-colors"
           />
 
-          <CloudSyncMenu
-            sync={cloudSync}
-            align="left"
-            onExportProjectBundle={onExportProjectBundle}
-            onImportProjectBundle={onImportProjectBundle}
-          />
+          <div className="shrink-0">
+            <CloudSyncMenu
+              sync={cloudSync}
+              align="left"
+              onExportProjectBundle={onExportProjectBundle}
+              onImportProjectBundle={onImportProjectBundle}
+            />
+          </div>
         </div>
 
-        {/* Center Zone: 3-Mode Segmented Pill Switcher (Full-width row 2 on phones, centered on md+) */}
+        {/* Center Zone: 3-Mode Segmented Pill Switcher (Full-width row 2 on < lg, centered on lg+) */}
         <nav
           role="tablist"
           aria-label="Studio workspace modes"
-          className="order-3 md:order-none w-full md:w-auto grid grid-cols-3 md:flex items-center p-1 rounded-xl recessed-well gap-0.5 shrink-0"
+          className="order-3 lg:order-none w-full lg:w-auto grid grid-cols-3 lg:flex items-center p-1 rounded-xl recessed-well gap-0.5 shrink-0"
         >
           <button
             type="button"
@@ -221,8 +224,8 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
             }`}
           >
             <Layers className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Slide Studio</span>
-            <span className="sm:hidden">Slides</span>
+            <span className="hidden sm:inline lg:hidden xl:inline">Slide Studio</span>
+            <span className="sm:hidden lg:inline xl:hidden">Slides</span>
           </button>
 
           <button
@@ -238,8 +241,8 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
             }`}
           >
             <Film className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">Takes &amp; Export</span>
-            <span className="sm:hidden">Takes</span>
+            <span className="hidden sm:inline lg:hidden xl:inline">Takes &amp; Export</span>
+            <span className="sm:hidden lg:inline xl:hidden">Takes</span>
             <span
               data-testid="header-takes-count"
               className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] tabular-nums leading-4 ${
@@ -398,8 +401,8 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
               className="h-8 px-2 sm:px-2.5 rounded-lg recessed-well studio-btn text-[11px] font-semibold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap"
             >
               <Users className="w-3.5 h-3.5 text-[var(--accent-brand)] shrink-0" />
-              <span className="hidden md:inline">Join Class</span>
-              <span className="md:hidden">Join</span>
+              <span className="hidden xl:inline">Join Class</span>
+              <span className="xl:hidden">Join</span>
             </button>
           )}
 
@@ -418,7 +421,7 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
           />
 
           {/* Undo / Redo */}
-          <div className="hidden lg:flex items-center rounded-lg recessed-well p-0.5 shrink-0">
+          <div className="hidden xl:flex items-center rounded-lg recessed-well p-0.5 shrink-0">
             <button
               type="button"
               data-testid="header-undo-btn"
@@ -451,7 +454,7 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
               onClick={onEnterCleanFeed}
               aria-label="Enter Clean Feed stage preview mode"
               title="Clean Feed Full-Stage Preview (F)"
-              className="hidden lg:inline-flex h-8 w-8 rounded-lg recessed-well studio-btn items-center justify-center shrink-0"
+              className="hidden xl:inline-flex h-8 w-8 rounded-lg recessed-well studio-btn items-center justify-center shrink-0"
             >
               <Maximize2 className="w-3.5 h-3.5" />
             </button>
@@ -470,7 +473,7 @@ export const StudioTopHeader: React.FC<StudioTopHeaderProps> = ({
             onClick={onOpenQuickGuide}
             aria-label="Quick start guide"
             title="NTK Cam Studio Quick Guide"
-            className="hidden xl:inline-flex h-8 w-8 rounded-lg recessed-well studio-btn items-center justify-center shrink-0"
+            className="hidden 2xl:inline-flex h-8 w-8 rounded-lg recessed-well studio-btn items-center justify-center shrink-0"
           >
             <HelpCircle className="w-3.5 h-3.5 text-[var(--accent-brand)]" />
           </button>

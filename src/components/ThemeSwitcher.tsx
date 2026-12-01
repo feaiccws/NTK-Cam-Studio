@@ -94,7 +94,7 @@ export const ThemeSwitcher: React.FC<ThemeSwitcherProps> = ({
               : 'text-indigo-400'
           }`}
         />
-        <span className="hidden xl:inline text-[11px] font-semibold">
+        <span className="hidden 2xl:inline text-[11px] font-semibold">
           {preference === 'system' ? 'Auto' : preference === 'dark' ? 'Noir' : 'Daylight'}
         </span>
       </button>

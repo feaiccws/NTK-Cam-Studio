@@ -23,7 +23,8 @@
 | **Web + Installable PWA** | `src/`, `server.ts` | React 19, TypeScript, Tailwind CSS v4, Vite 8, Express + `/ws/classroom` WebSocket signaling |
 | **True-Native PC (Windows & Linux)** | `native/desktop-rust/` | Rust workspace (`ntk-core` shared protocol/schema crate + `ntk-desktop` with `wgpu`, `eframe`, `cpal`, Windows Graphics Capture, Linux Wayland `xdg-desktop-portal`/PipeWire & X11) |
 | **True-Native Android** | `android/` | Kotlin + Jetpack Compose (Material 3, single-activity ViewModel, CameraX, Android 14+ foreground service for `mediaProjection`/`camera`/`microphone`, Android 10+ `AudioPlaybackCapture`, thermal guardrails) |
-| **Protocol & Handoff Spec** | `docs/NATIVE_PROTOCOL_AND_HANDOFF.md` | Versioned `/ws/classroom` v1, `.ntkstudio.json` v1, `TakeMetadata`, and cross-platform parity checklist |
+| **Protocol & Handoff Spec** | `docs/NATIVE_PROTOCOL_AND_HANDOFF.md` | Versioned `/ws/classroom` v1, `.ntkstudio.json` v1, `TakeMetadata`, module status matrix, and cross-platform parity checklist |
+| **Beginner’s Guide** | `docs/BEGINNER_TUTORIAL.md` | Plain-language walkthrough for initial camera/mic setup, the 3 workspaces, first recording, and project backup/export |
 
 ---
 
@@ -38,3 +39,5 @@
 | Build production Web/PWA bundle | `npm run build` |
 | Build True-Native PC (Rust) | `npm run build:desktop-native` |
 | Build True-Native Android (Gradle) | `npm run build:android-native` |
+
+> **Environment & External Services:** Copy `.env.example` for optional WebRTC TURN/SFU scaling (`VITE_WEBRTC_TURN_URL`, `VITE_WEBRTC_TURN_USERNAME`, `VITE_WEBRTC_TURN_CREDENTIAL`, `VITE_WEBRTC_SFU_ENDPOINT`). Firebase Auth/Firestore configuration lives in `firebase-applet-config.json` and `firestore.rules`. See `docs/NATIVE_PROTOCOL_AND_HANDOFF.md` for Linux `v4l2loopback`, Windows WGC/MFVCam, and Android 14+ foreground-capture setup.

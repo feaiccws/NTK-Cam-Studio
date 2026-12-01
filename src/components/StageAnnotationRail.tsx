@@ -53,7 +53,7 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
       role="toolbar"
       aria-label="Stage annotation rail"
       data-testid="stage-annotation-rail"
-      className="hidden lg:flex flex-col items-center gap-1 p-1.5 rounded-2xl glass-bar shrink-0 self-center z-20"
+      className="hidden lg:flex flex-col items-center gap-1 p-1.5 rounded-2xl glass-bar shrink-0 self-center max-h-full overflow-y-auto studio-scroll z-20"
     >
       {TOOLS.map(({ id, label, keycap, icon: Icon }) => {
         const active = activeTool === id;
@@ -66,11 +66,11 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
             aria-pressed={active}
             title={`${label} (${keycap})`}
             onClick={() => onSelectTool(id)}
-            className={`relative w-9 h-9 rounded-xl flex items-center justify-center transition-all ${
+            className={`relative w-8 h-8 rounded-xl flex items-center justify-center shrink-0 transition-all ${
               active ? 'studio-btn-active' : 'studio-btn text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Icon className="w-4 h-4" />
+            <Icon className="w-3.5 h-3.5" />
             <span
               aria-hidden="true"
               className={`absolute bottom-0.5 right-1 font-mono text-[8px] font-bold leading-none ${
@@ -86,10 +86,10 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
       {/* Progressive Disclosure: Reveal ink swatches & auto-fade ONLY when a drawing tool is active */}
       {isDrawingToolActive && (
         <>
-          <div className="w-6 h-px bg-[var(--border-strong)] my-0.5" />
+          <div className="w-6 h-px bg-[var(--border-strong)] my-0.5 shrink-0" />
           <div
             data-testid="annotation-ink-swatches"
-            className="flex flex-col items-center gap-1.5 py-0.5"
+            className="grid grid-cols-2 place-items-center gap-1.5 py-0.5 shrink-0"
           >
             {ANNOTATION_COLORS.map((c) => {
               const selected = annotationColor === c.value;
@@ -101,9 +101,9 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
                   aria-pressed={selected}
                   title={c.label}
                   onClick={() => onSelectColor(c.value)}
-                  className={`w-5 h-5 rounded-full border-2 transition-transform ${
+                  className={`w-4 h-4 rounded-full border-2 transition-transform ${
                     selected
-                      ? 'border-[var(--text-primary)] scale-110 ring-2 ring-[var(--accent-brand)]'
+                      ? 'border-[var(--text-primary)] scale-110 ring-1 ring-[var(--accent-brand)]'
                       : 'border-black/20 dark:border-white/30 hover:scale-105'
                   }`}
                   style={{ backgroundColor: c.value }}
@@ -117,19 +117,19 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
               aria-pressed={autoFadeInk}
               title={autoFadeInk ? 'Auto-fade ink enabled (4s)' : 'Enable auto-fade ink'}
               onClick={onToggleAutoFade}
-              className={`w-8 h-7 mt-0.5 rounded-lg flex items-center justify-center transition-colors border ${
+              className={`w-5 h-5 rounded-md flex items-center justify-center transition-colors border ${
                 autoFadeInk
                   ? 'studio-pill-active'
                   : 'border-transparent studio-btn text-[var(--text-muted)]'
               }`}
             >
-              <Sparkles className="w-3.5 h-3.5" />
+              <Sparkles className="w-3 h-3" />
             </button>
           </div>
         </>
       )}
 
-      <div className="w-6 h-px bg-[var(--border-strong)] my-0.5" />
+      <div className="w-6 h-px bg-[var(--border-strong)] my-0.5 shrink-0" />
 
       <button
         type="button"
@@ -138,9 +138,9 @@ export const StageAnnotationRail: React.FC<StageAnnotationRailProps> = ({
         onClick={onClearAnnotations}
         aria-label="Clear all stage annotations"
         title="Clear Ink"
-        className="w-9 h-9 rounded-xl studio-btn text-[var(--text-muted)] hover:text-rose-500 flex items-center justify-center disabled:opacity-30 transition-colors"
+        className="w-8 h-8 rounded-xl studio-btn text-[var(--text-muted)] hover:text-rose-500 flex items-center justify-center shrink-0 disabled:opacity-30 transition-colors"
       >
-        <Eraser className="w-4 h-4" />
+        <Eraser className="w-3.5 h-3.5" />
       </button>
     </div>
   );

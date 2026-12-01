@@ -163,7 +163,7 @@ pub fn build_ice_servers(
 }
 
 pub fn normalize_room_code(raw: &str) -> String {
-    const ALLOWED: &str = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    const ALLOWED: &str = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
     let cleaned: String = raw
         .to_uppercase()
         .chars()

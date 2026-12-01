@@ -2,8 +2,14 @@
 //! Uses `eframe` + `wgpu` for GPU-accelerated rendering and `ntk-core` for 100% protocol
 //! and `.ntkstudio.json` compatibility with Web PWA and Native Android builds.
 
+#[allow(dead_code)]
+mod audio;
 mod capture;
 mod compositor;
+#[allow(dead_code)]
+mod signaling;
+#[allow(dead_code)]
+mod vcam;
 
 use capture::detect_capture_capabilities;
 use compositor::ProgramStageState;

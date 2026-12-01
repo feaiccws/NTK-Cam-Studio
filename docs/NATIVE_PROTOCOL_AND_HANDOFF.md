@@ -187,3 +187,50 @@ Defined as machine-readable `PlatformCapabilityFlags` in `src/utils/platformCapa
 - **TURN Relay & SFU Scaling Configuration:**
   - Web/PWA reads `VITE_WEBRTC_TURN_URL` (single or comma-separated `turn:`/`turns:` URLs), `VITE_WEBRTC_TURN_USERNAME`, `VITE_WEBRTC_TURN_CREDENTIAL`, and optional `VITE_WEBRTC_SFU_ENDPOINT` via `src/utils/platformCapabilities.ts` (wired into both `useLiveClassroomHost` and `useLiveClassroomStudent`).
   - Native Rust (`ntk-core::build_ice_servers`) and Android clients consume the same STUN + optional TURN/SFU configuration for classes behind strict institutional NATs or >15 concurrent viewers.
+
+---
+
+## 4. Antigravity Module Status Matrix (Implemented Contracts vs. OS Backend Stubs)
+
+Use this matrix in Antigravity to implement each OS-specific backend systematically without guesswork:
+
+### A. True-Native PC Workspace (`native/desktop-rust/`)
+
+| File / Module | Status | What Is Locked In Now | Next Implementation Step in Antigravity |
+|---|---|---|---|
+| `crates/ntk-core/src/lib.rs` | **Complete Contract + Unit Tests** | `/ws/classroom` v1 constants, `LayoutMode`, `AutoZoomConfig`, `ZoomKeyframe` cubic easing, `TakeMetadata`, `CoPilotActionEnvelope`, `ProjectBundleHeader`, `VirtualCameraBackend`, `build_ice_servers`, `normalize_room_code` (aligned with `server.ts` alphabet), plus 3 unit tests. | Add full `.ntkstudio.json` slide/mixer serde structs and local SQLite/JSON take persistence. |
+| `crates/ntk-desktop/src/main.rs` | **Shell Implemented (`eframe` + `wgpu`)** | Studio Noir (`#0B0C10`) & Daylight Atelier (`#F5F4F0`) theme toggle, Layouts 1–4, Smart Auto-Zoom selector, Preview/Program staging toggle + Push Live cut, live backend capability readout. | Connect live `wgpu` textured stage viewport, slide deck strip, annotation overlay, and recording controls. |
+| `crates/ntk-desktop/src/capture.rs` | **OS Detection Implemented / Capture Stubbed** | Runtime OS/display/audio/VCam capability detection (`WindowsGraphicsCaptureDxgi`, `LinuxWaylandPortalPipeWire`, `LinuxX11Fallback`, `/sys/module/v4l2loopback` probe). | Implement Windows Graphics Capture (`windows-capture`) / DXGI, Linux Wayland `xdg-desktop-portal` (`ashpd`) + PipeWire stream, X11 XShm fallback, and webcam (`nokhwa`) frame producers. |
+| `crates/ntk-desktop/src/compositor.rs` | **Geometry Contract Implemented / Shaders Stubbed** | `ProgramStageState`, `StageRect`, `push_staged_live()`, and layout rect geometry matching Web `CanvasCompositor`. | Implement `wgpu` render pipeline: slide texture + webcam mask shader (circle/rounded/square), backdrops, lower-thirds, ink strokes, and readback/zero-copy encoder surface. |
+| `crates/ntk-desktop/src/audio.rs` | **DSP Config & Gate Contract / Stream Stubbed** | `AudioDspConfig` parity (`85 Hz` HPF, `-60..-20 dBFS` noise gate `OPEN`/`GATED`/`BYPASS`, `-3 dB` auto-norm, `-12 dB` BGM auto-duck) and `AudioCaptureEngine` trait. | Implement `cpal` mic capture, WASAPI loopback (Windows), PipeWire/PulseAudio loopback (Linux), and real-time biquad/gate/ducker DSP ring buffer. |
+| `crates/ntk-desktop/src/vcam.rs` | **Output Contract / Driver Sink Stubbed** | `VirtualOutputFormat` and `VirtualCameraSink` trait mapped to `VirtualCameraBackend`. | Implement Windows MFVCam / OBS shared-memory queue sink and Linux `v4l2loopback` `mmap` (`/dev/video*`) frame writer with borderless clean window fallback. |
+| `crates/ntk-desktop/src/signaling.rs` | **Config Contract / Peer Loop Stubbed** | `ClassroomEndpointConfig::from_env` loading `VITE_WEBRTC_TURN_*` & `VITE_WEBRTC_SFU_ENDPOINT` into `ntk-core::build_ice_servers`. | Implement `tokio-tungstenite` `/ws/classroom` v1 reconnect loop (45s host grace token) + `webrtc-rs` video/audio track publishing. |
+
+### B. True-Native Android App (`android/`)
+
+| File / Module | Status | What Is Locked In Now | Next Implementation Step in Antigravity |
+|---|---|---|---|
+| `AndroidManifest.xml` | **Complete (Android 14+ Compliant)** | `CAMERA`, `RECORD_AUDIO`, `POST_NOTIFICATIONS`, `FOREGROUND_SERVICE_MEDIA_PROJECTION`, `FOREGROUND_SERVICE_CAMERA`, `FOREGROUND_SERVICE_MICROPHONE`, `allowAudioPlaybackCapture="true"`, and typed `<service>`. | Keep permissions synced when adding Bluetooth SCO audio or storage pickers. |
+| `protocol/ClassroomProtocol.kt` | **Complete Contract + JUnit Tests** | Versioned v1 constants, `LayoutMode`, `AutoZoomMode`, `TakeMetadata`, `ClassroomStageSync`, `CoPilotActionFrame`, and `RoomCodeFormatter` (aligned with `server.ts`). | Add OkHttp WebSocket client + WebRTC (`org.webrtc` / Stream WebRTC) signaling adapter. |
+| `capture/StudioCaptureForegroundService.kt` | **Lifecycle & Guardrails Implemented / Encoder Stubbed** | Consent-gated `FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION`, single-use `MediaProjection.Callback.onStop()` teardown, Android 10+ `AudioPlaybackCapture` opt-in & `APP_OPTED_OUT_FALLBACK` status broadcast, `PowerManager` `THERMAL_STATUS_SEVERE` guardrail broadcast. | Attach `VirtualDisplay` + `MediaCodec` (`H.264/AAC`) + `MediaMuxer` local MP4 recorder and `AudioRecord` mixer loop inside the service. |
+| `MainActivity.kt` & `viewmodel/StudioViewModel.kt` | **UI State & Consent Flow Implemented** | Runtime permission launcher, `MediaProjectionManager` consent launcher, `RECEIVER_NOT_EXPORTED` thermal receiver, 3-mode workspace state, presets, Preview/Program staging, take metadata. | Wire `AudioPlaybackCaptureStatus` receiver, CameraX lifecycle binding, and Room/DataStore persistence for decks & takes. |
+| `ui/StudioApp.kt` & `ui/theme/Theme.kt` | **Material 3 Dual-Theme UI Implemented** | Studio Noir & Daylight Atelier palettes, Stage / Slide Studio / Takes navigation, Instant Presets, Auto-Zoom chips, Preview Staging bar, Thermal Guardrail banner. | Replace Stage placeholder box with live CameraX `PreviewView` + OpenGL/Vulkan composite surface and slide deck importer. |
+| `test/.../ClassroomProtocolTest.kt` | **Unit Tests Ready** | Tests room code normalization, v1 Co-Pilot frame envelope, Instant Presets, Preview Staging, and Take metadata creation. | Add Robolectric/instrumented tests for foreground service consent gating and thermal throttle transitions. |
+
+---
+
+## 5. Recommended First Milestones & External Prerequisites After Export
+
+### Recommended Milestone 1 in Antigravity
+- **Rust PC (`native/desktop-rust/`):** Run `cargo test --manifest-path native/desktop-rust/Cargo.toml` to verify `ntk-core`, then implement **Milestone 1: End-to-End Capture -> `wgpu` Stage -> Local MP4 Recording** (implement `capture.rs` WGC on Windows + Wayland `xdg-desktop-portal`/PipeWire on Linux, wire textures into `compositor.rs` `wgpu` shader, mix mic/system audio in `audio.rs` via `cpal`, and encode via hardware VA-API/NVENC/Media Foundation). Follow with Milestone 2 (`vcam.rs` + `signaling.rs` `webrtc-rs`).
+- **Android (`android/`):** Run `./gradlew :app:testDebugUnitTest` (or `gradle -p android testDebugUnitTest`) to verify `ClassroomProtocolTest`, then implement **Milestone 1: Live CameraX + `MediaProjection` + `MediaCodec` Recording** (bind CameraX preview into `StudioApp.kt`, wire `VirtualDisplay` + `AudioRecord` + `MediaMuxer` inside `StudioCaptureForegroundService.kt`, and persist takes in Room/MediaStore). Follow with Milestone 2 (OkHttp `/ws/classroom` v1 + WebRTC streaming + MediaPipe segmentation under the thermal guardrail).
+
+### Environment Variables, Secrets & External Services
+| Service / Tool | Required Variables / Packages | Notes |
+|---|---|---|
+| **Web + Signaling Server (`server.ts`)** | `PORT` (default `3000`), `NODE_ENV=production` | Runs Express + `/ws/classroom` v1 WebSocket signaling and serves built `dist/`. |
+| **Firebase Auth & Firestore Sync** | `firebase-applet-config.json`, `firestore.rules`, `firebase-blueprint.json` | Google Sign-In + Firestore cloud deck/scene/asset sync. Deploy updated rules with Firebase CLI (`firebase deploy --only firestore:rules`) when moving outside AI Studio. |
+| **WebRTC Scaling (Optional TURN / SFU)** | `VITE_WEBRTC_TURN_URL`, `VITE_WEBRTC_TURN_USERNAME`, `VITE_WEBRTC_TURN_CREDENTIAL`, `VITE_WEBRTC_SFU_ENDPOINT` | Optional; defaults to public Google STUN servers. Add TURN (e.g., coturn/Metered/Cloudflare) or SFU (e.g., LiveKit) for strict institutional firewalls or >15 live students. |
+| **Rust PC Build Toolchain** | Rust (`rustup`, stable 2021 edition), C/C++ build tools, `pkg-config`, Linux dev headers (`libasound2-dev`, `libpipewire-0.3-dev`, `libvulkan-dev`), optional `v4l2loopback-dkms` | On Linux, load virtual camera via `sudo modprobe v4l2loopback exclusive_caps=1 card_label="NTK Cam Studio"`. On Windows, install MSVC Build Tools + Windows 10/11 SDK. |
+| **Android Build Toolchain** | JDK 17+, Android Studio / Android SDK (`compileSdk 35`, `minSdk 26`), Gradle 8+ | Test `MediaProjection` consent & `AudioPlaybackCapture` on a physical Android 14+ device (emulators lack full thermal & hardware encoder behavior). |
+

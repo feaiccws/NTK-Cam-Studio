@@ -95,7 +95,7 @@ data class CoPilotActionFrame(
 )
 
 object RoomCodeFormatter {
-    private const val ALLOWED = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    private const val ALLOWED = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
 
     fun normalize(raw: String): String {
         val cleaned = raw.uppercase().filter { it in ALLOWED }.take(6)
